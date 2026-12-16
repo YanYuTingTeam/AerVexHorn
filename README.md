@@ -19,6 +19,19 @@ Set `servershout.channels` to the ServerShout channel names to display. The forw
 
 The existing `servershout:cast` v2 directed and v3 broadcast protocols remain supported. A v3 broadcast displays once for every online player on the receiving backend. This update works with the existing v2/v3 sender and does not require ServerShout PR #2.
 
-Messages continue scrolling out through the left edge without VexView interpreting negative X coordinates as another anchor. Multiline backgrounds follow the text height, and the bottom position keeps the visible lines inside the window. The leading `<` in VexView delimiter sequences (`<S>`, `<#>`, `<##>`, `<#&>`, `<&>`) is replaced with `＜` for display, preserving other text and formatting.
+Each recipient gets one native `sendFlowView` call per shout. Use the updated VexViewMod (Forge 1.8.9 or 1.12.2) to keep multiple shouts moving on the same line with one fading background. Stock 2.7.3 clients still show the text and the background switch, but replace the previous shout at the same height and ignore custom styling. The VexView Spigot plugin stays unchanged.
+
+```yaml
+flowview:
+  height: 15
+  background-transparency: 0.525
+  background-height: 14
+```
+
+- `height` sets the top of the strip as a percentage of the scaled window height (0–100). The client keeps the strip inside the screen.
+- `background-transparency` ranges from 0 (opaque) to 1 (hidden). The default matches the original peak alpha of 121/255. Existing `0.35` values stay darker. Set `0.525` to match the original.
+- `background-height` is measured in scaled GUI pixels, with a minimum of 10. The strip expands to fit multiple lines and is capped at the screen height. Older configs can omit this key.
+
+The plugin escapes VexView delimiters (`<S>`, `<#>`, `<##>`, `<#&>`, `<&>`) in the message before adding the optional style fields. Restart the backend after editing `plugins/AerVexHorn/config.yml`.
 
 Run `mvn clean verify` for the display regression checks. Full proxy/backend/client rendering still needs an in-game check. Use the existing proxy interception of client `servershout:cast` messages and restrict direct access to the backend to trusted proxies.
