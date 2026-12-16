@@ -35,3 +35,19 @@ flowview:
 The plugin escapes VexView delimiters (`<S>`, `<#>`, `<##>`, `<#&>`, `<&>`) in the message before adding the optional style fields. Restart the backend after editing `plugins/AerVexHorn/config.yml`.
 
 Run `mvn clean verify` for the display regression checks. Full proxy/backend/client rendering still needs an in-game check. Use the existing proxy interception of client `servershout:cast` messages and restrict direct access to the backend to trusted proxies.
+
+## Shout form (fakeGerm)
+
+When fakeGerm is enabled on the backend, players can open the shout form instead of typing the `!` chat prefix. The command requires `aervexhorn.open` (default: op):
+
+```
+/aervexhorn open [player]
+```
+
+Players may omit the player to open the form for themselves. The console must name an online player, which is the usual way to bind the form to an NPC from the sub-server console. The form needs a fakeGerm build with `-input-error` and a client running an hytMod build that understands message 83.
+
+Install `fakeGerm/ui/shout.yml` as `plugins/fakeGerm/ui/shout.yml` and the three images it references as `plugins/fakeGerm/textures/shout/<name>.png`. The form keeps the balance placeholder `%servershout_balance_SHOUT%`: when the sub-server also runs the ServerShout Bukkit plugin, AerVexHorn preloads the SHOUT balance before the window opens.
+
+Clicking submit sends `servershout:horn` version 1 (request UUID and at most 50 characters) to the ServerShout proxy. The text is never parsed as a command, and the form does not require `servershout.cmdshout`; direct chat starting with the `!` prefix still does. The proxy applies the same `SHOUT_CHANNEL` checks as a direct shout, with the sensitive-word check first: a match never charges or broadcasts. The result comes back on the same channel as version 2 (request UUID and one of `SENT`, `SENSITIVE`, `EMPTY`, `BUSY`, `COOLDOWN`, `INSUFFICIENT`, `UNAVAILABLE`) and is delivered to the original window through the callbacks in `shout.yml`: `sent` closes the window, the other results show their `-input-error` text above the input box (for example `存在敏感词`) and keep the typed text. A request without an answer within 15 seconds shows `timeout` and is not sent again automatically.
+
+If the proxy does not run AerRegexFilter, or the filter is not ready, the shout fails with `UNAVAILABLE` and nothing is charged. The proxy/backend pair has to be updated together; the version 1 form channel is rejected from clients and only accepted from the backend server where the player is connected.

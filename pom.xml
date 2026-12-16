@@ -40,6 +40,15 @@
             </exclusions>
         </dependency>
         <dependency>
+            <groupId>com.aermini</groupId>
+            <artifactId>fakeGerm</artifactId>
+            <version>1.0.0</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
             <groupId>local.vexview</groupId>
             <artifactId>vexview</artifactId>
             <version>2.7.3</version>
