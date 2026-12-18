@@ -1,7 +1,7 @@
 package com.aermini.vexhorn;
 
-import com.aermini.fakegerm.FakeGermPlugin;
-import com.aermini.fakegerm.api.FakeGermEvent;
+import cn.yanyuting.rainx.RainXPlugin;
+import cn.yanyuting.rainx.api.RainXEvent;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -21,30 +21,43 @@ import org.bukkit.plugin.messaging.PluginMessageListener;
 final class ShoutForm implements Listener, PluginMessageListener {
     static final String CHANNEL = "servershout:horn";
     private final Main plugin;
-    private final FakeGermPlugin germ;
+    private final RainXPlugin rainX;
     private final Map<UUID, Pending> pending = new HashMap<>();
     private final Map<UUID, Long> sent = new HashMap<>();
 
     private static final class Pending {
         final UUID id = UUID.randomUUID();
-        final FakeGermEvent event;
+        final RainXEvent event;
 
-        Pending(FakeGermEvent event) {
+        Pending(RainXEvent event) {
             this.event = event;
         }
     }
 
-    ShoutForm(Main plugin) {
+    static ShoutForm connect(Main plugin) {
+        Plugin provider = Bukkit.getPluginManager().getPlugin("RainX");
+        if (!(provider instanceof RainXPlugin)) {
+            plugin.getLogger().warning("RainX 接口不匹配，已停用大喇叭表单，悬浮广播仍可用。");
+            return null;
+        }
+        return new ShoutForm(plugin, (RainXPlugin) provider);
+    }
+
+    private ShoutForm(Main plugin, RainXPlugin rainX) {
         this.plugin = plugin;
-        germ = (FakeGermPlugin) Bukkit.getPluginManager().getPlugin("fakeGerm");
+        this.rainX = rainX;
+    }
+
+    boolean ready() {
+        return plugin.isEnabled() && rainX.isEnabled() && Bukkit.getPluginManager().getPlugin("RainX") == rainX;
     }
 
     void open(Player player) {
         Runnable show = () -> {
-            if (!plugin.isEnabled() || !germ.isEnabled() || !player.isOnline()
+            if (!ready() || !player.isOnline()
                     || Bukkit.getPlayer(player.getUniqueId()) != player) return;
             try {
-                germ.openGui(player, "shout");
+                rainX.openGui(player, "shout");
             } catch (IllegalArgumentException ex) {
                 player.sendMessage("§c大喇叭界面未就绪, 请联系管理员");
             }
@@ -64,8 +77,8 @@ final class ShoutForm implements Listener, PluginMessageListener {
     }
 
     @EventHandler
-    public void submit(FakeGermEvent event) {
-        if (!"shout".equals(event.getUiId()) || !"default.submit".equals(event.getComponentId())
+    public void submit(RainXEvent event) {
+        if (!ready() || !"shout".equals(event.getUiId()) || !"default.submit".equals(event.getComponentId())
                 || !"onClick".equals(event.getTrigger()) || !"aervexhorn.submit".equals(event.getAction())) return;
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
@@ -73,7 +86,7 @@ final class ShoutForm implements Listener, PluginMessageListener {
                 || Long.valueOf(event.getWindowId()).equals(sent.get(uuid))) return;
         String text = event.getInput("default.input");
         if (text == null || text.length() > 50 || text.trim().isEmpty()) {
-            germ.callGuiEvent(event, "empty");
+            rainX.callGuiEvent(event, "empty");
             return;
         }
         Pending request = new Pending(event);
@@ -82,11 +95,11 @@ final class ShoutForm implements Listener, PluginMessageListener {
             player.sendPluginMessage(plugin, CHANNEL, encode(request.id, text));
         } catch (IOException | RuntimeException ex) {
             pending.remove(uuid, request);
-            germ.callGuiEvent(event, "unavailable");
+            rainX.callGuiEvent(event, "unavailable");
             return;
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (pending.remove(uuid, request)) germ.callGuiEvent(event, "timeout");
+            if (pending.remove(uuid, request) && ready()) rainX.callGuiEvent(event, "timeout");
         }, 300L);
     }
 
@@ -103,7 +116,7 @@ final class ShoutForm implements Listener, PluginMessageListener {
 
     @Override
     public void onPluginMessageReceived(String channel, Player player, byte[] data) {
-        if (!CHANNEL.equals(channel) || data.length < 20 || data.length > 40) return;
+        if (!CHANNEL.equals(channel) || data.length < 20 || data.length > 40 || !ready()) return;
         UUID uuid = player.getUniqueId();
         Pending request = pending.get(uuid);
         if (request == null || request.event.getPlayer() != player) return;
@@ -118,7 +131,7 @@ final class ShoutForm implements Listener, PluginMessageListener {
                 default: return;
             }
             pending.remove(uuid);
-            germ.callGuiEvent(request.event, result.toLowerCase(java.util.Locale.ROOT));
+            rainX.callGuiEvent(request.event, result.toLowerCase(java.util.Locale.ROOT));
         } catch (IOException ignored) {
         }
     }

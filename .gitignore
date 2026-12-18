@@ -13,3 +13,4 @@ TASK.md
 .env
 .env.*
 !.env.example
+RainX/

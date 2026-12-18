@@ -2,7 +2,7 @@ name: AerVexHorn
 main: com.aermini.vexhorn.Main
 version: 1.0
 depend: [VexView]
-softdepend: [fakeGerm, ServerShout]
+softdepend: [RainX, ServerShout]
 commands:
   aervexhorn:
     usage: /aervexhorn open [玩家]

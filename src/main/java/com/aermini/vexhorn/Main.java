@@ -29,8 +29,9 @@ public class Main extends JavaPlugin implements PluginMessageListener {
         this.channels = new HashSet<>(this.getConfig().getStringList("servershout.channels"));
         this.flow = new FlowLayout(this.getConfig());
         Bukkit.getMessenger().registerIncomingPluginChannel(this, CHANNEL, this);
-        if (Bukkit.getPluginManager().isPluginEnabled("fakeGerm")) {
-            form = new ShoutForm(this);
+        if (Bukkit.getPluginManager().isPluginEnabled("RainX")) {
+            form = ShoutForm.connect(this);
+            if (form == null) return;
             Bukkit.getPluginManager().registerEvents(form, this);
             Bukkit.getMessenger().registerIncomingPluginChannel(this, ShoutForm.CHANNEL, form);
             Bukkit.getMessenger().registerOutgoingPluginChannel(this, ShoutForm.CHANNEL);
@@ -50,8 +51,8 @@ public class Main extends JavaPlugin implements PluginMessageListener {
         }
         Player target = args.length == 2 ? Bukkit.getPlayerExact(args[1]) : (Player) sender;
         if (target == null || !target.isOnline()) sender.sendMessage("§c玩家不在线");
-        else if (form == null || !Bukkit.getPluginManager().isPluginEnabled("fakeGerm"))
-            sender.sendMessage("§c请在此子服安装并启用支持表单的 fakeGerm");
+        else if (form == null || !form.ready())
+            sender.sendMessage("§c请在此子服安装并启用支持表单的 RainX");
         else form.open(target);
         return true;
     }

@@ -40,8 +40,8 @@
             </exclusions>
         </dependency>
         <dependency>
-            <groupId>com.aermini</groupId>
-            <artifactId>fakeGerm</artifactId>
+            <groupId>cn.yanyuting</groupId>
+            <artifactId>RainX</artifactId>
             <version>1.0.0</version>
             <scope>provided</scope>
             <exclusions>
